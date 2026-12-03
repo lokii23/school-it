@@ -152,18 +152,44 @@ class StudentExamController extends Controller
                 ->with('error', 'Time ran out before your answers were submitted, so this attempt was scored 0.');
         }
 
-        // Same shuffled order on every refresh for this attempt
-        $exam->setRelation('questions', $questions->shuffle(crc32($user->id . '-' . $attempt->id)));
+        // Each student gets their own fixed order of questions and choices
+        $seed      = $user->id . '-' . $attempt->id;
+        $questions = $this->seeded($questions, $seed, fn ($q) => $q->id);
+
+        // For every question: the choices in this student's order, each keeping its original number
+        $choices = [];
+        foreach ($questions as $q) {
+            $list = [];
+
+            foreach (array_values($q->options ?? []) as $i => $text) {
+                $list[] = ['i' => $i, 'text' => $text];
+            }
+
+            $choices[$q->id] = $this->seeded($list, $seed . '-' . $q->id, fn ($c) => $c['i'])->all();
+        }
+
+        $exam->setRelation('questions', $questions);
 
         $remaining = $deadline ? max(1, $deadline->timestamp - now()->timestamp) : null;
 
         return view('student.exams.take', [
             'exam'      => $exam,
+            'choices' => $choices,
             'remaining' => $remaining,
             'limit'     => $exam->duration_minutes ? $exam->duration_minutes * 60 : $remaining,
             'deadline'  => $deadline,
             'draftKey'  => 'exam-draft:' . $user->id . ':' . $exam->id . ':' . $attempt->started_at->timestamp,
+            
         ]);
+    }
+
+    // A fixed "random" order: the same for one student and attempt, different between students.
+    // It doesn't depend on Laravel's shuffle(), so it stays the same on every refresh.
+    private function seeded($items, string $seed, callable $key)
+    {
+        return collect($items)
+            ->sortBy(fn ($x) => crc32($seed . '|' . $key($x)))
+            ->values();
     }
 
     public function submit(Request $request, Exam $exam)

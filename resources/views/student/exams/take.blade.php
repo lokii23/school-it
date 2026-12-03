@@ -251,15 +251,14 @@
                     <span class="whitespace-pre-line">{{ $q->question }}</span>
                 </legend>
 
-                <div class="grid gap-3 sm:grid-cols-2">
-                    @foreach ($q->options as $j => $opt)
+                <div class="grid gap-2.5">
+                    @foreach ($choices[$q->id] as $c)
                         <label class="ex-opt">
-                            <input type="radio" name="answers[{{ $q->id }}]" value="{{ $j }}"
-                                   :checked="answers[{{ $q->id }}] === {{ $j }}"
-                                   @change="answers[{{ $q->id }}] = {{ $j }}"
-                                   class="h-4 w-4 shrink-0 border-slate-300" style="accent-color: #7a1230">
-                            <span class="ex-letter flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold">{{ chr(65 + $j) }}</span>
-                            <span class="ex-body text-sm">{{ $opt }}</span>
+                            <input type="radio" name="answers[{{ $q->id }}]" value="{{ $c['i'] }}"
+                                :checked="answers[{{ $q->id }}] === {{ $c['i'] }}"
+                                @change="answers[{{ $q->id }}] = {{ $c['i'] }}"
+                                class="h-4 w-4 shrink-0 border-slate-300" style="accent-color: #7a1230">
+                            <span class="ex-body text-sm">{{ $c['text'] }}</span>
                         </label>
                     @endforeach
                 </div>
