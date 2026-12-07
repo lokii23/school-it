@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\IrregularController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\FeedNotificationController;
+use App\Http\Controllers\GraduateController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -88,6 +89,12 @@ Route::middleware('auth')->group(function () {
         Route::post('irregular', [IrregularController::class, 'store'])->name('irregular.store');
         Route::post('irregular/{student}/subjects', [IrregularController::class, 'enroll'])->name('irregular.enroll');
         Route::post('irregular/{student}/regular', [IrregularController::class, 'regular'])->name('irregular.regular');
+
+        // Graduates
+        Route::get('graduates', [GraduateController::class, 'index'])->name('graduates.index');
+        Route::post('graduates', [GraduateController::class, 'store'])->name('graduates.store');
+        Route::get('graduates/export', [GraduateController::class, 'export'])->name('graduates.export');
+        Route::post('graduates/{user}/restore', [GraduateController::class, 'restore'])->whereNumber('user')->name('graduates.restore');
     });
 
     // ---------- Admin + Teacher ----------

@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
         ]);
+        $middleware->appendToGroup('web', \App\Http\Middleware\EnsureAccountActive::class);
 
         $middleware->redirectUsersTo(fn (Request $request) => route($request->user()->homeRoute()));
     })

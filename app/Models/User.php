@@ -49,6 +49,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_irregular' => 'boolean',
+            'graduated_at'    => 'datetime',
+            'graduation_data' => 'array',
         ];
     }
     protected static function booted(): void
