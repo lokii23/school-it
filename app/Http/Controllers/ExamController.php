@@ -20,9 +20,12 @@ class ExamController extends Controller
     {
         $user = $request->user();
 
-        $exams = Exam::with(['section', 'teacher'])
+        $exams = Exam::with(['section', 'teacher', 'recorder'])
             ->withCount(['questions', 'results'])
+            ->withMax('results', 'updated_at')
             ->managedBy($user)
+            ->when($request->recorded === 'yes', fn ($q) => $q->whereNotNull('recorded_at'))
+            ->when($request->recorded === 'no', fn ($q) => $q->whereNull('recorded_at'))
             ->when($request->type, fn ($q, $t) => $q->where('type', $t))
             ->when($request->section_id, fn ($q, $s) => $q->where('section_id', $s))
             ->when($request->q, fn ($q, $s) => $q->where(fn ($w) => $w
@@ -136,6 +139,21 @@ class ExamController extends Controller
         return redirect()->route('exams.index')->with('success', $msg);
     }
 
+    // Marks the exam as recorded in the teacher's records, or takes the mark off
+    public function recorded(Request $request, Exam $exam)
+    {
+        $this->authorizeExam($request, $exam);
+
+        if ($exam->recorded_at) {
+            $exam->forceFill(['recorded_at' => null, 'recorded_by' => null])->save();
+
+            return back()->with('success', "“{$exam->title}” is no longer marked as recorded.");
+        }
+
+        $exam->forceFill(['recorded_at' => now(), 'recorded_by' => $request->user()->id])->save();
+
+        return back()->with('success', "“{$exam->title}” is marked as recorded.");
+    }
     public function destroy(Request $request, Exam $exam)
     {
         $this->authorizeExam($request, $exam);

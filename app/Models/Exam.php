@@ -17,12 +17,14 @@ class Exam extends Model
         'passkey'   => 'encrypted',
         'opens_at'  => 'datetime',
         'closes_at' => 'datetime',
+        'recorded_at' => 'datetime',
     ];
 
     public function teacher()   { return $this->belongsTo(User::class, 'user_id'); }   // who created it
     public function section()   { return $this->belongsTo(Section::class); }
     public function questions() { return $this->hasMany(Question::class); }
     public function results()   { return $this->hasMany(ExamResult::class); }
+    public function recorder() { return $this->belongsTo(User::class, 'recorded_by'); }
 
     // The exams a user manages. Admins manage all of them. A teacher manages the exams whose
     // section AND subject are assigned to them, so exams follow the assignment, not the creator.

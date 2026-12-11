@@ -127,6 +127,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/report-cards', [GradeController::class, 'reportCards'])->name('reports');
             Route::get('/report/{student}', [GradeController::class, 'report'])->whereNumber('student')->name('report');
         });
+
+        Route::post('exams/{exam}/recorded', [ExamController::class, 'recorded'])->whereNumber('exam')->name('exams.recorded');
     });
 
     // ---------- Student only ----------

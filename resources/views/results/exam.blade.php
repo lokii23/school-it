@@ -46,6 +46,9 @@
                     @if ($exam->score_mode === 'after_close' && ! $exam->scoreVisible())
                         <span class="rounded-full bg-[#f6c945] px-3 py-1 font-bold text-[#0a1f55]">🔒 Students can't see scores yet</span>
                     @endif
+                    @if ($exam->recorded_at)
+                        <span class="rounded-full bg-emerald-500 px-3 py-1 font-bold text-white">✓ Recorded {{ $exam->recorded_at->format('M d') }}</span>
+                    @endif
                 </div>
             </div>
 

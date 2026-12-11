@@ -20,7 +20,7 @@
      }">
 @php
     $isAdmin = auth()->user()->role === 'admin';
-    $filtered = request()->hasAny(['q', 'type', 'section_id']);
+    $filtered = request()->hasAny(['q', 'type', 'section_id', 'recorded']);
 
     $typeStyle = [
         'exam' => 'bg-[#0a1f55]/10 text-[#0a1f55]',
@@ -51,6 +51,12 @@
             @foreach ($sections as $s)
                 <option value="{{ $s->id }}" @selected((string) request('section_id') === (string) $s->id)>{{ $s->name }}</option>
             @endforeach
+        </select>
+
+        <select name="recorded" onchange="this.form.submit()" class="{{ $selectBase }}">
+            <option value="">Recorded or not</option>
+            <option value="yes" @selected(request('recorded') === 'yes')>Recorded</option>
+            <option value="no" @selected(request('recorded') === 'no')>Not recorded</option>
         </select>
 
         <button class="rounded-xl bg-[#0a1f55] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#12307f]">Filter</button>
@@ -112,11 +118,28 @@
 
                 <tbody class="divide-y divide-slate-100">
                     @foreach ($exams as $e)
-                        <tr class="transition hover:bg-[#fbf8f1]">
+                        <tr class="transition hover:bg-[#fbf8f1] {{ $e->recorded_at ? 'bg-emerald-50/40' : '' }}">
 
                             <td class="px-6 py-4">
                                 <p class="font-semibold text-[#0a1f55]">{{ $e->title }}</p>
                                 <p class="text-xs text-slate-400">{{ $e->subject }} · {{ $e->created_at->format('M d, Y') }}</p>
+                                @if ($e->recorded_at)
+                                    @php
+                                        $stale = $e->results_max_updated_at
+                                            && \Illuminate\Support\Carbon::parse($e->results_max_updated_at)->gt($e->recorded_at);
+                                    @endphp
+                                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                                        <span title="Recorded {{ $e->recorded_at->format('M d, Y g:i A') }}{{ $e->recorder ? ' by ' . $e->recorder->name : '' }}"
+                                            class="inline-flex -rotate-3 items-center gap-1 rounded border-2 border-emerald-600 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-emerald-700">
+                                            ✓ Recorded <span class="font-semibold normal-case tracking-normal opacity-80">· {{ $e->recorded_at->format('M d') }}</span>
+                                        </span>
+
+                                        @if ($stale)
+                                            <span title="A score was submitted, re-marked or adjusted after you recorded this exam"
+                                                class="rounded-full bg-[#f6c945]/40 px-2 py-0.5 text-[10px] font-bold text-[#7a5a00]">⚠ Scores changed since recorded</span>
+                                        @endif
+                                    </div>
+                                @endif
                             </td>
 
                             <td class="px-6 py-4">
@@ -158,7 +181,29 @@
                             @endif
 
                             <td class="px-6 py-4">
+                                @php
+                                    $note = match ($e->status) {
+                                        'open'     => ' Students can still submit this exam, and anything submitted later will show a warning.',
+                                        'upcoming' => ' This exam has not opened yet.',
+                                        default    => '',
+                                    };
+                                @endphp
+
                                 <div class="flex flex-wrap justify-end gap-2">
+                                    <form method="POST" action="{{ route('exams.recorded', $e) }}"
+                                        data-confirm="{{ $e->recorded_at
+                                            ? 'Take the recorded mark off ' . $e->title . '? It will show as not recorded again.'
+                                            : 'Mark ' . $e->title . ' as recorded? Use this once you have entered its scores in your records.' . $note }}"
+                                        data-confirm-text="{{ $e->recorded_at ? 'Remove mark' : 'Yes, recorded' }}"
+                                        data-confirm-tone="{{ $e->recorded_at ? 'warn' : 'info' }}">
+                                        @csrf
+                                        @if ($e->recorded_at)
+                                            <button class="rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700">✓ Recorded</button>
+                                        @else
+                                            <button class="rounded-lg bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-600 hover:text-white">Mark recorded</button>
+                                        @endif
+                                    </form>
+
                                     <a href="{{ route('exams.edit', $e) }}"
                                     class="rounded-lg bg-[#0a1f55]/10 px-3.5 py-1.5 text-xs font-semibold text-[#0a1f55] transition hover:bg-[#0a1f55] hover:text-white">Edit</a>
 
